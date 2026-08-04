@@ -11,7 +11,7 @@ import { AdminBootstrapService } from './admin-bootstrap.service';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET') || 'secret',
+        secret: config.getOrThrow<string>('JWT_SECRET'),
       }),
     }),
   ],

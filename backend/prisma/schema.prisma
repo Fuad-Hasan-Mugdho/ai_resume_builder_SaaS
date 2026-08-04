@@ -41,7 +41,10 @@ model User {
   password         String
   role             UserRole         @default(USER)
   subscriptionPlan SubscriptionPlan @default(FREE)
-  cvPassExpiresAt  DateTime?
+  tokenVersion     Int              @default(0)
+  // Legacy account-level pass fields are retained to avoid destructive schema
+  // changes. New downloads are authorized only through per-resume payments.
+  cvPassExpiresAt        DateTime?
   cvPassExportsRemaining Int        @default(0)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
@@ -51,6 +54,20 @@ model User {
   subscriptions Subscription[]
   aiUsage       AIUsage[]
   paymentRequests ManualPaymentRequest[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model ManualPaymentRequest {
@@ -66,6 +83,7 @@ model ManualPaymentRequest {
   reviewedAt    DateTime?
   accessExpiresAt DateTime?
   exportUsedAt  DateTime?
+  exportCount   Int                   @default(0)
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
 

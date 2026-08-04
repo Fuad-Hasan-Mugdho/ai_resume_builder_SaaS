@@ -18,13 +18,8 @@ export class DashboardService {
     return {
       totalResumes: resumeCount,
       atsScoreAverage: avgAts._avg.atsScore || 0,
-      subscriptionStatus: user?.subscriptionPlan || 'FREE',
       userName: user?.name || 'User',
-      cvPass: {
-        active: Boolean(user?.cvPassExpiresAt && user.cvPassExpiresAt > new Date() && user.cvPassExportsRemaining > 0),
-        expiresAt: user?.cvPassExpiresAt,
-        exportsRemaining: user?.cvPassExportsRemaining || 0,
-      },
+      userEmail: user?.email || '',
       recentResumes,
       coverLetters,
       aiCreditsUsage: aiUsageCount,

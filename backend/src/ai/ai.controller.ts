@@ -2,7 +2,7 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { AiService } from './ai.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { ChatAssistantDto, CoverLetterDto, GenerateSummaryDto, OptimizeResumeDto } from './dto/ai.dto';
+import { ChatAssistantDto, CoverLetterDto, EnhanceBulletDto, GenerateSummaryDto, OptimizeResumeDto, RecommendSkillsDto } from './dto/ai.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('ai')
@@ -32,5 +32,15 @@ export class AiController {
   @Post('chat-assistant')
   chatAssistant(@CurrentUser() user: { id: string }, @Body() dto: ChatAssistantDto) {
     return this.ai.chatAssistant(user.id, dto);
+  }
+
+  @Post('enhance-bullet')
+  enhanceBullet(@CurrentUser() user: { id: string }, @Body() dto: EnhanceBulletDto) {
+    return this.ai.enhanceBullet(user.id, dto);
+  }
+
+  @Post('recommend-skills')
+  recommendSkills(@CurrentUser() user: { id: string }, @Body() dto: RecommendSkillsDto) {
+    return this.ai.recommendSkills(user.id, dto);
   }
 }

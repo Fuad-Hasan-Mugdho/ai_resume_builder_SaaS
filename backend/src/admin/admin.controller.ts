@@ -42,10 +42,34 @@ export class AdminController {
     return this.admin.deleteUser(id);
   }
 
+  @Post('users/:id/reset-token')
+  resetToken(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
+    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+    return this.admin.createPasswordResetToken(id);
+  }
+
   @Get('templates')
   templates(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
     if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
     return this.admin.templates();
+  }
+
+  @Get('content')
+  content(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
+    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+    return this.admin.content();
+  }
+
+  @Delete('content/resumes/:id')
+  deleteResume(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
+    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+    return this.admin.deleteResume(id);
+  }
+
+  @Delete('content/cover-letters/:id')
+  deleteCoverLetter(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
+    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+    return this.admin.deleteCoverLetter(id);
   }
 
   @Post('templates')

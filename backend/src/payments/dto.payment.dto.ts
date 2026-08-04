@@ -1,10 +1,4 @@
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
-
-export class CreateCheckoutDto {
-  @IsOptional()
-  @IsIn(['STRIPE', 'PAYPAL', 'SSLCOMMERZ'])
-  provider?: 'STRIPE' | 'PAYPAL' | 'SSLCOMMERZ';
-}
+import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 export class ManualPaymentDto {
   @IsString()
@@ -14,11 +8,12 @@ export class ManualPaymentDto {
   provider!: 'BKASH' | 'NAGAD';
 
   @IsString()
-  @Length(10, 20)
+  @Matches(/^01[3-9]\d{8}$/, { message: 'Enter a valid 11-digit Bangladesh mobile number' })
   senderNumber!: string;
 
   @IsString()
   @Length(5, 100)
+  @Matches(/^[A-Za-z0-9_-]+$/, { message: 'Transaction ID contains invalid characters' })
   transactionId!: string;
 }
 

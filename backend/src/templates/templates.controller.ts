@@ -8,7 +8,7 @@ export class TemplatesController {
   @Get()
   list() {
     return this.prisma.template.findMany({
-      select: { id: true, name: true, thumbnail: true, isPremium: true, createdAt: true },
+      select: { id: true, name: true, thumbnail: true, htmlStructure: true, isPremium: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     });
   }

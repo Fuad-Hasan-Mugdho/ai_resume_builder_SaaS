@@ -11,11 +11,6 @@ export class ResumesService {
   }
 
   async create(userId: string, dto: CreateResumeDto) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    const count = await this.prisma.resume.count({ where: { userId } });
-    if (user?.subscriptionPlan === 'FREE' && count >= 2) {
-      throw new ForbiddenException('Free plan allows max 2 resumes');
-    }
     return this.prisma.resume.create({ data: { ...dto, userId } });
   }
 
@@ -45,6 +40,11 @@ export class ResumesService {
       orderBy: { reviewedAt: 'desc' },
     });
     if (!payment) throw new ForbiddenException('Buy and approve a ৳20 payment for this resume before downloading');
-    return { authorized: true, mode: 'RESUME_PAYMENT', paymentId: payment.id, accessExpiresAt: payment.accessExpiresAt };
+    const usage = await this.prisma.manualPaymentRequest.update({
+      where: { id: payment.id },
+      data: { exportUsedAt: new Date(), exportCount: { increment: 1 } },
+      select: { exportCount: true },
+    });
+    return { authorized: true, mode: 'RESUME_PAYMENT', paymentId: payment.id, accessExpiresAt: payment.accessExpiresAt, exportCount: usage.exportCount };
   }
 }

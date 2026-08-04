@@ -9,6 +9,10 @@ export class GenerateSummaryDto {
 
   @IsString()
   skills!: string;
+
+  @IsOptional()
+  @IsIn(['en', 'bn'])
+  language?: 'en' | 'bn';
 }
 
 export class OptimizeResumeDto {
@@ -17,6 +21,10 @@ export class OptimizeResumeDto {
 
   @IsString()
   jobDescription!: string;
+
+  @IsOptional()
+  @IsString()
+  resumeId?: string;
 }
 
 export class CoverLetterDto {
@@ -29,6 +37,14 @@ export class CoverLetterDto {
   @IsOptional()
   @IsIn(['Professional', 'Friendly', 'Formal', 'Creative'])
   tone?: 'Professional' | 'Friendly' | 'Formal' | 'Creative';
+
+  @IsOptional()
+  @IsString()
+  resumeId?: string;
+
+  @IsOptional()
+  @IsIn(['en', 'bn'])
+  language?: 'en' | 'bn';
 }
 
 export class ChatAssistantDto {
@@ -38,4 +54,22 @@ export class ChatAssistantDto {
   @IsOptional()
   @IsString()
   context?: string;
+}
+
+export class EnhanceBulletDto {
+  @IsString()
+  bullet!: string;
+
+  @IsOptional()
+  @IsString()
+  jobRole?: string;
+}
+
+export class RecommendSkillsDto {
+  @IsString()
+  jobRole!: string;
+
+  @IsOptional()
+  @IsString()
+  currentSkills?: string;
 }

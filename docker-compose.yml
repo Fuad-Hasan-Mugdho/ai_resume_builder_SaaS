@@ -33,10 +33,7 @@ services:
     container_name: resumeai_backend
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/resumeai
-      JWT_SECRET: super-secret
-      OPENAI_API_KEY: ""
-      STRIPE_SECRET_KEY: ""
-      STRIPE_WEBHOOK_SECRET: ""
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-production}
       FRONTEND_URL: http://localhost:3001
       ADMIN_EMAIL: admin@resumeai.local
       ADMIN_PASSWORD: ResumeAI-Admin-2026

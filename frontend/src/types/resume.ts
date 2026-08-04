@@ -76,3 +76,15 @@ export const emptyResume: ResumeData = {
   sectionOrder: ['summary', 'experience', 'education', 'skills', 'projects', 'certifications', 'awards'],
   design: { template: 'minimal', font: 'sans', fontSize: 14, themeColor: '#1d4ed8', spacing: 16 },
 };
+
+export function resumeToText(data: ResumeData) {
+  return [
+    `Summary\n${data.summary}`,
+    `Experience\n${data.experiences.map((item) => `${item.position} ${item.company}\n${item.responsibilities}\n${item.achievements}`).join('\n')}`,
+    `Education\n${data.education.map((item) => `${item.degree} ${item.subject} ${item.institute}`).join('\n')}`,
+    `Skills\n${data.skills.technical}\n${data.skills.soft}\n${data.skills.languages}`,
+    `Projects\n${data.projects.map((item) => `${item.title} ${item.description} ${item.technologies}`).join('\n')}`,
+    `Certifications\n${data.certifications.map((item) => `${item.name} ${item.issuer}`).join('\n')}`,
+    `Awards\n${data.awards}`,
+  ].join('\n').trim();
+}

@@ -3,9 +3,10 @@
 A Dockerized CV builder based on
 `AI_Resume_Builder_SaaS_complete_Product_Requirements_Document.pdf`.
 
-Users can create and save CVs, preview them live, pay ৳20 for a specific CV,
-and download the approved CV as an A4 PDF. Payment verification is manual, so
-no payment gateway credentials are required.
+Users can create, save and optimize CVs with free local writing/ATS tools,
+preview them live, pay ৳20 for a specific CV, and download the approved CV as
+an A4 PDF. Payment verification is manual, so no subscription, payment gateway,
+Google OAuth, or paid AI credentials are required.
 
 ## Technology
 
@@ -58,8 +59,8 @@ intentionally want to delete PostgreSQL and CloudBeaver data.
 Change `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` in
 `docker-compose.yml` before deploying publicly.
 
-An admin is redirected directly to the payment approval page after login. The
-admin UI is intentionally limited to reviewing bKash/Nagad payment requests.
+An admin is redirected to the admin console after login. The console includes
+analytics, payment review, user roles, and template management.
 
 ## Per-CV Payment Flow
 
@@ -90,7 +91,11 @@ The website never asks for a bKash/Nagad PIN or OTP.
 - Live A4 preview
 - Debounced auto-save for saved CVs
 - English and Bangla CV content
+- Free local summary generation, bullet enhancement, and skill suggestions
+- Free ATS scoring and job-specific resume optimization
+- Free cover letter generator and career assistant
 - Experience, education, skills, projects, certifications, and awards
+- Optional profile image stored with the CV data
 - Section ordering and basic design customization
 - Per-CV payment status and Transaction ID on Dashboard
 - Watermark on new, unpaid, pending, rejected, or expired CVs
@@ -103,6 +108,9 @@ The website never asks for a bKash/Nagad PIN or OTP.
 - Automatic payment request loading
 - CV title, user, sender number, amount, and Transaction ID visibility
 - Payment approval and rejection with rejection reason
+- User and role management
+- Template management
+- Revenue, CV, cover-letter, and local AI usage analytics
 
 ## Important API Routes
 
@@ -111,6 +119,10 @@ The website never asks for a bKash/Nagad PIN or OTP.
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `PATCH /api/auth/profile`
+- `POST /api/auth/forgot-password`
+- `POST /api/auth/reset-password`
+- `POST /api/auth/logout-all`
 
 ### Resumes
 
@@ -126,6 +138,17 @@ The website never asks for a bKash/Nagad PIN or OTP.
 - `GET /api/payments/manual/status`
 - `GET /api/admin/manual-payments`
 - `PATCH /api/admin/manual-payments/:id`
+- `POST /api/admin/users/:id/reset-token` (secure admin-assisted reset; no email provider required)
+
+### Free Local Career Tools
+
+- `POST /api/ai/generate-summary`
+- `POST /api/ai/enhance-bullet`
+- `POST /api/ai/recommend-skills`
+- `POST /api/ai/optimize-resume`
+- `POST /api/ai/ats-check`
+- `POST /api/ai/generate-cover-letter`
+- `POST /api/ai/chat-assistant`
 
 ## Optional Smoke Test
 
@@ -136,8 +159,9 @@ it after significant authentication, database, resume, or payment-flow changes:
 ./scripts/smoke-test.sh
 ```
 
-It verifies registration, resume creation, per-CV payment submission, admin
-approval, repeated PDF authorization during active access, and core API health.
+It verifies registration, resume creation, unpaid and pending export blocking,
+per-CV payment submission, admin approval, repeated PDF authorization during
+active access, local ATS analysis, and core API health.
 
 ## Local Development Without Docker
 

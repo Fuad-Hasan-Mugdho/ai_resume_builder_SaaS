@@ -1,10 +1,15 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { Request, Response, NextFunction } from 'express';
+import { json, NextFunction, Request, Response, urlencoded } from 'express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
+    throw new Error('JWT_SECRET must contain at least 32 characters in production');
+  }
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  app.use(json({ limit: '3mb' }));
+  app.use(urlencoded({ extended: true, limit: '3mb' }));
   const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3001')
     .split(',')
     .map((origin) => origin.trim());

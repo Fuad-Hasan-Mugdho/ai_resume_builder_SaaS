@@ -4,73 +4,92 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import * as bcrypt from 'bcrypt';
-import { randomUUID } from 'crypto';
+import { createHash } from 'crypto';
 
 @Injectable()
 export class AuthService {
   constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
   async register(dto: RegisterDto) {
-    const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const email = dto.email.trim().toLowerCase();
+    const exists = await this.prisma.user.findUnique({ where: { email } });
     if (exists) throw new BadRequestException('Email already in use');
 
     const user = await this.prisma.user.create({
       data: {
-        name: dto.name,
-        email: dto.email,
-        password: await bcrypt.hash(dto.password, 10),
+        name: dto.name.trim(),
+        email,
+        password: await bcrypt.hash(dto.password, 12),
       },
     });
 
-    return this.signToken(user.id, user.email, user.role, user.name);
+    return this.signToken(user.id, user.email, user.role, user.name, user.tokenVersion);
   }
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
     const ok = await bcrypt.compare(dto.password, user.password);
     if (!ok) throw new UnauthorizedException('Invalid credentials');
 
-    return this.signToken(user.id, user.email, user.role, user.name);
+    return this.signToken(user.id, user.email, user.role, user.name, user.tokenVersion);
   }
 
   async forgotPassword(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    return { message: user ? 'Reset link sent (mocked)' : 'If email exists, reset link sent' };
+    await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true } });
+    return { message: 'If the account exists, contact the site administrator for a one-time reset token.' };
   }
 
-  async resetPassword(email: string, newPassword: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) throw new BadRequestException('User not found');
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { password: await bcrypt.hash(newPassword, 10) },
+  async resetPassword(token: string, newPassword: string) {
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: this.hashToken(token) },
     });
-    return { message: 'Password reset successful' };
-  }
-
-  async googleAuth(email: string, name: string) {
-    let user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      user = await this.prisma.user.create({
-        data: { email, name, password: await bcrypt.hash(randomUUID(), 10) },
-      });
+    if (!resetToken || resetToken.usedAt || resetToken.expiresAt <= new Date()) {
+      throw new BadRequestException('Reset token is invalid or expired');
     }
-    return this.signToken(user.id, user.email, user.role, user.name);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { password: await bcrypt.hash(newPassword, 12), tokenVersion: { increment: 1 } },
+      }),
+      this.prisma.passwordResetToken.update({ where: { id: resetToken.id }, data: { usedAt: new Date() } }),
+    ]);
+    return { message: 'Password reset successful' };
   }
 
   async profile(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, subscriptionPlan: true, cvPassExpiresAt: true, cvPassExportsRemaining: true },
+      select: { id: true, name: true, email: true, role: true },
     });
   }
 
-  private signToken(userId: string, email: string, role: string, name: string) {
+  async updateProfile(userId: string, dto: { name?: string; email?: string }) {
+    if (dto.email) {
+      const existing = await this.prisma.user.findFirst({ where: { email: dto.email, NOT: { id: userId } } });
+      if (existing) throw new BadRequestException('Email already in use');
+    }
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { ...(dto.name ? { name: dto.name.trim() } : {}), ...(dto.email ? { email: dto.email.trim().toLowerCase() } : {}) },
+      select: { id: true, name: true, email: true, role: true },
+    });
+  }
+
+  async revokeSessions(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
+    return { message: 'All active sessions have been signed out' };
+  }
+
+  private signToken(userId: string, email: string, role: string, name: string, tokenVersion: number) {
     return {
-      accessToken: this.jwt.sign({ sub: userId, email, role }, { expiresIn: '1d' }),
+      accessToken: this.jwt.sign({ sub: userId, email, role, tokenVersion }, { expiresIn: '1d' }),
       user: { id: userId, name, email, role },
     };
+  }
+
+  private hashToken(token: string) {
+    return createHash('sha256').update(token).digest('hex');
   }
 }
