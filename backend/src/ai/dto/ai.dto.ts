@@ -1,75 +1,132 @@
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, MaxLength, Min, Max, ArrayMaxSize } from 'class-validator';
 
-export class GenerateSummaryDto {
-  @IsString()
-  jobRole!: string;
+type Lang = 'en' | 'bn';
 
-  @IsString()
-  years!: string;
-
-  @IsString()
-  skills!: string;
-
+class Base {
   @IsOptional()
   @IsIn(['en', 'bn'])
-  language?: 'en' | 'bn';
-}
-
-export class OptimizeResumeDto {
-  @IsString()
-  resumeText!: string;
-
-  @IsString()
-  jobDescription!: string;
+  language?: Lang;
 
   @IsOptional()
-  @IsString()
-  resumeId?: string;
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  seed?: number;
 }
 
-export class CoverLetterDto {
-  @IsString()
-  resumeText!: string;
-
-  @IsString()
-  jobDescription!: string;
-
-  @IsOptional()
-  @IsIn(['Professional', 'Friendly', 'Formal', 'Creative'])
-  tone?: 'Professional' | 'Friendly' | 'Formal' | 'Creative';
-
+/** Either a saved resume id or an unsaved resume document. */
+class ResumeSource extends Base {
   @IsOptional()
   @IsString()
   resumeId?: string;
 
   @IsOptional()
-  @IsIn(['en', 'bn'])
-  language?: 'en' | 'bn';
+  @IsObject()
+  resume?: Record<string, unknown>;
 }
 
-export class ChatAssistantDto {
+export class SummaryDto extends ResumeSource {
+  @IsOptional()
   @IsString()
+  @MaxLength(120)
+  jobRole?: string;
+
+  @IsOptional()
+  @IsIn(['professional', 'confident', 'friendly'])
+  tone?: 'professional' | 'confident' | 'friendly';
+}
+
+export class EnhanceBulletDto extends Base {
+  @IsString()
+  @MaxLength(600)
+  text!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  jobRole?: string;
+}
+
+export class EnhanceBulletsDto extends Base {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(600, { each: true })
+  bullets!: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  jobRole?: string;
+}
+
+export class GrammarDto extends Base {
+  @IsString()
+  @MaxLength(12000)
+  text!: string;
+}
+
+export class SkillsDto extends ResumeSource {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  jobRole?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  currentSkills?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(15000)
+  jobDescription?: string;
+}
+
+export class AtsDto extends ResumeSource {
+  @IsOptional()
+  @IsString()
+  @MaxLength(15000)
+  jobDescription?: string;
+}
+
+export class CoverLetterDto extends ResumeSource {
+  @IsOptional()
+  @IsString()
+  @MaxLength(15000)
+  jobDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  jobTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  companyName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  hiringManager?: string;
+
+  @IsIn(['professional', 'friendly', 'formal', 'creative'])
+  tone!: 'professional' | 'friendly' | 'formal' | 'creative';
+
+  @IsOptional()
+  @IsIn([true, false])
+  save?: boolean;
+}
+
+export class ChatDto extends ResumeSource {
+  @IsString()
+  @MaxLength(2000)
   message!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(4000)
   context?: string;
-}
-
-export class EnhanceBulletDto {
-  @IsString()
-  bullet!: string;
-
-  @IsOptional()
-  @IsString()
-  jobRole?: string;
-}
-
-export class RecommendSkillsDto {
-  @IsString()
-  jobRole!: string;
-
-  @IsOptional()
-  @IsString()
-  currentSkills?: string;
 }

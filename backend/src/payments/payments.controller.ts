@@ -1,9 +1,10 @@
-import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { PaymentsService } from './payments.service';
-import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { ManualPaymentDto, ReviewManualPaymentDto } from './dto.payment.dto';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { Roles, RolesGuard } from '../common/guards/roles.guard';
+import { ManualPaymentDto, ReviewManualPaymentDto } from './dto.payment.dto';
+import { PaymentsService } from './payments.service';
 
 @UseGuards(JwtAuthGuard)
 @Controller('payments')
@@ -12,31 +13,29 @@ export class PaymentsController {
 
   @Post('manual')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  manualPayment(@CurrentUser() user: { id: string }, @Body() dto: ManualPaymentDto) {
+  manualPayment(@CurrentUser() user: AuthUser, @Body() dto: ManualPaymentDto) {
     return this.payments.submitManualPayment(user.id, dto);
   }
 
   @Get('manual/status')
-  manualPaymentStatus(@CurrentUser() user: { id: string }) {
+  manualPaymentStatus(@CurrentUser() user: AuthUser) {
     return this.payments.manualPaymentStatus(user.id);
   }
-
 }
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN')
 @Controller('admin/manual-payments')
 export class ManualPaymentsAdminController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Get()
-  list(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
-    return this.payments.listManualPayments();
+  list(@Query('status') status?: string) {
+    return this.payments.listManualPayments(status);
   }
 
   @Patch(':id')
-  review(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string, @Body() dto: ReviewManualPaymentDto) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  review(@Param('id') id: string, @Body() dto: ReviewManualPaymentDto) {
     return this.payments.reviewManualPayment(id, dto);
   }
 }
