@@ -1,90 +1,115 @@
+/**
+ * Canonical resume document stored in `Resume.resumeDataJson`.
+ * Keep in sync with `backend/src/resumes/resume-data.ts`.
+ */
 export type ResumeLanguage = 'en' | 'bn';
 
-export type Experience = {
-  company: string;
+export type SectionKey =
+  | 'summary'
+  | 'experience'
+  | 'education'
+  | 'skills'
+  | 'projects'
+  | 'certifications'
+  | 'awards'
+  | 'languages';
+
+export type TemplateId = 'classic' | 'modern' | 'executive' | 'minimal' | 'creative' | 'compact';
+
+export interface ExperienceItem {
+  id: string;
   position: string;
+  company: string;
+  location: string;
+  startDate: string; // YYYY-MM or ''
+  endDate: string; // YYYY-MM or ''
+  current: boolean;
+  bullets: string[];
+}
+
+export interface EducationItem {
+  id: string;
+  institution: string;
+  degree: string;
+  field: string;
+  location: string;
   startDate: string;
   endDate: string;
-  current: boolean;
-  responsibilities: string;
-  achievements: string;
-};
+  grade: string;
+  details: string;
+}
 
-export type Education = {
-  institute: string;
-  degree: string;
-  subject: string;
-  gpa: string;
-  startYear: string;
-  endYear: string;
-};
+export interface SkillGroup {
+  id: string;
+  name: string;
+  items: string[];
+}
 
-export type Project = {
+export interface ProjectItem {
+  id: string;
+  name: string;
+  role: string;
+  url: string;
+  repoUrl: string;
+  technologies: string[];
+  bullets: string[];
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  issuer: string;
+  date: string;
+  url: string;
+}
+
+export interface AwardItem {
+  id: string;
   title: string;
+  issuer: string;
+  date: string;
   description: string;
-  technologies: string;
-  githubUrl: string;
-  liveUrl: string;
-};
+}
 
-export type ResumeData = {
+export interface LanguageItem {
+  id: string;
+  name: string;
+  level: string;
+}
+
+export interface ResumeDesign {
+  template: TemplateId;
+  accentColor: string;
+  font: 'inter' | 'lato' | 'merriweather' | 'garamond' | 'source-sans' | 'roboto-mono';
+  fontScale: number; // 0.85 - 1.15
+  lineHeight: number; // 1.2 - 1.8
+  margin: number; // mm, 10 - 25
+  showPhoto: boolean;
+}
+
+export interface ResumeData {
+  version: 2;
   language: ResumeLanguage;
   personal: {
     fullName: string;
+    headline: string;
     email: string;
     phone: string;
-    address: string;
-    linkedinUrl: string;
-    portfolioUrl: string;
-    githubUrl: string;
-    profileImage: string;
+    location: string;
+    website: string;
+    linkedin: string;
+    github: string;
+    photo: string;
   };
   summary: string;
-  experiences: Experience[];
-  education: Education[];
-  skills: {
-    technical: string;
-    soft: string;
-    languages: string;
-  };
-  projects: Project[];
-  certifications: Array<{ name: string; issuer: string; date: string }>;
-  awards: string;
-  sectionOrder: string[];
-  design: {
-    template: 'minimal' | 'modern' | 'creative';
-    font: 'serif' | 'sans' | 'mono';
-    fontSize: number;
-    themeColor: string;
-    spacing: number;
-  };
-};
-
-export const emptyResume: ResumeData = {
-  language: 'en',
-  personal: {
-    fullName: '', email: '', phone: '', address: '', linkedinUrl: '',
-    portfolioUrl: '', githubUrl: '', profileImage: '',
-  },
-  summary: '',
-  experiences: [],
-  education: [],
-  skills: { technical: '', soft: '', languages: '' },
-  projects: [],
-  certifications: [],
-  awards: '',
-  sectionOrder: ['summary', 'experience', 'education', 'skills', 'projects', 'certifications', 'awards'],
-  design: { template: 'minimal', font: 'sans', fontSize: 14, themeColor: '#1d4ed8', spacing: 16 },
-};
-
-export function resumeToText(data: ResumeData) {
-  return [
-    `Summary\n${data.summary}`,
-    `Experience\n${data.experiences.map((item) => `${item.position} ${item.company}\n${item.responsibilities}\n${item.achievements}`).join('\n')}`,
-    `Education\n${data.education.map((item) => `${item.degree} ${item.subject} ${item.institute}`).join('\n')}`,
-    `Skills\n${data.skills.technical}\n${data.skills.soft}\n${data.skills.languages}`,
-    `Projects\n${data.projects.map((item) => `${item.title} ${item.description} ${item.technologies}`).join('\n')}`,
-    `Certifications\n${data.certifications.map((item) => `${item.name} ${item.issuer}`).join('\n')}`,
-    `Awards\n${data.awards}`,
-  ].join('\n').trim();
+  experience: ExperienceItem[];
+  education: EducationItem[];
+  skills: SkillGroup[];
+  projects: ProjectItem[];
+  certifications: CertificationItem[];
+  awards: AwardItem[];
+  languages: LanguageItem[];
+  sectionOrder: SectionKey[];
+  hiddenSections: SectionKey[];
+  design: ResumeDesign;
 }

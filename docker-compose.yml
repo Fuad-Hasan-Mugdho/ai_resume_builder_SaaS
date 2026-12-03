@@ -1,44 +1,52 @@
+# Copy .env.example to .env and fill in the secrets before running `make up`.
 services:
   postgres:
     image: postgres:16
     container_name: resumeai_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: resumeai
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-resumeai}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - resumeai_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d resumeai"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-resumeai}"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  cloudbeaver:
-    image: dbeaver/cloudbeaver:latest
-    container_name: resumeai_dbeaver
-    ports:
-      - "8978:8978"
-    volumes:
-      - resumeai_cloudbeaver_data:/opt/cloudbeaver/workspace
-    depends_on:
-      - postgres
-
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
     container_name: resumeai_backend
+    restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/resumeai
-      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-production}
-      FRONTEND_URL: http://localhost:3001
-      ADMIN_EMAIL: admin@resumeai.local
-      ADMIN_PASSWORD: ResumeAI-Admin-2026
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-resumeai}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      APP_URL: ${APP_URL:-http://localhost:3001}
+      FRONTEND_URL: ${APP_URL:-http://localhost:3001}
+      PRINT_BASE_URL: http://frontend:3000
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@resumeai.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
+      PAYMENT_NUMBER: ${PAYMENT_NUMBER:-01551806306}
+      CV_PRICE_BDT: ${CV_PRICE_BDT:-20}
+      CV_ACCESS_DAYS: ${CV_ACCESS_DAYS:-7}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-ResumeAI Pro <no-reply@resumeai.local>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PDF_CONCURRENCY: ${PDF_CONCURRENCY:-2}
     ports:
-      - "4000:4000"
+      - "127.0.0.1:${BACKEND_PORT:-4000}:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,18 +54,31 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:4000/api
-        NEXT_PUBLIC_PAYMENT_NUMBER: "01551806306"
+        BACKEND_INTERNAL_URL: http://backend:4000
+        NEXT_PUBLIC_SITE_URL: ${APP_URL:-http://localhost:3001}
+        NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
     container_name: resumeai_frontend
+    restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:4000/api
-      NEXT_PUBLIC_PAYMENT_NUMBER: "01551806306"
+      BACKEND_INTERNAL_URL: http://backend:4000
     ports:
       - "${FRONTEND_PORT:-3001}:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+  # Optional database UI: `docker compose --profile tools up -d cloudbeaver`
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:24.3.0
+    profiles: ["tools"]
+    container_name: resumeai_dbeaver
+    ports:
+      - "127.0.0.1:8978:8978"
+    volumes:
+      - resumeai_cloudbeaver_data:/opt/cloudbeaver/workspace
+    depends_on:
+      - postgres
 
 volumes:
   resumeai_pg_data:

@@ -1,96 +1,74 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles, RolesGuard } from '../common/guards/roles.guard';
 import { AdminService } from './admin.service';
 import { CreateTemplateDto, UpdateTemplateDto } from './dto.template';
 import { UpdateUserDto } from './dto.user';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN')
 @Controller('admin')
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get('analytics')
-  analytics(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  analytics() {
     return this.admin.analytics();
   }
 
   @Get('users')
-  users(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
-    return this.admin.users();
+  users(@Query('q') q?: string) {
+    return this.admin.users(q);
   }
 
   @Put('users/:id')
-  updateUser(
-    @CurrentUser() user: { role: 'ADMIN' | 'USER' },
-    @Param('id') id: string,
-    @Body() dto: UpdateUserDto,
-  ) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
-    return this.admin.updateUser(id, dto);
+  updateUser(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.admin.updateUser(user.id, id, dto);
   }
 
   @Delete('users/:id')
-  deleteUser(
-    @CurrentUser() user: { id: string; role: 'ADMIN' | 'USER' },
-    @Param('id') id: string,
-  ) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
-    if (user.id === id) throw new ForbiddenException('You cannot delete your own admin account');
-    return this.admin.deleteUser(id);
+  deleteUser(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.admin.deleteUser(user.id, id);
   }
 
   @Post('users/:id/reset-token')
-  resetToken(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  resetToken(@Param('id') id: string) {
     return this.admin.createPasswordResetToken(id);
   }
 
-  @Get('templates')
-  templates(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
-    return this.admin.templates();
-  }
-
   @Get('content')
-  content(@CurrentUser() user: { role: 'ADMIN' | 'USER' }) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  content() {
     return this.admin.content();
   }
 
   @Delete('content/resumes/:id')
-  deleteResume(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  deleteResume(@Param('id') id: string) {
     return this.admin.deleteResume(id);
   }
 
   @Delete('content/cover-letters/:id')
-  deleteCoverLetter(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  deleteCoverLetter(@Param('id') id: string) {
     return this.admin.deleteCoverLetter(id);
   }
 
+  @Get('templates')
+  templates() {
+    return this.admin.templates();
+  }
+
   @Post('templates')
-  createTemplate(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Body() dto: CreateTemplateDto) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  createTemplate(@Body() dto: CreateTemplateDto) {
     return this.admin.createTemplate(dto);
   }
 
   @Put('templates/:id')
-  updateTemplate(
-    @CurrentUser() user: { role: 'ADMIN' | 'USER' },
-    @Param('id') id: string,
-    @Body() dto: UpdateTemplateDto,
-  ) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  updateTemplate(@Param('id') id: string, @Body() dto: UpdateTemplateDto) {
     return this.admin.updateTemplate(id, dto);
   }
 
   @Delete('templates/:id')
-  deleteTemplate(@CurrentUser() user: { role: 'ADMIN' | 'USER' }, @Param('id') id: string) {
-    if (user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+  deleteTemplate(@Param('id') id: string) {
     return this.admin.deleteTemplate(id);
   }
 }

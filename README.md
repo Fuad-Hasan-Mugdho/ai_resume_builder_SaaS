@@ -1,197 +1,115 @@
 # ResumeAI Pro
 
-A Dockerized CV builder based on
-`AI_Resume_Builder_SaaS_complete_Product_Requirements_Document.pdf`.
+A production-ready CV builder for the Bangladesh job market. Users build
+resumes in English or বাংলা with a live preview, polish them with the built-in
+writing assistant, check them against job ads with the ATS checker, generate
+cover letters, and pay **৳20 per CV** (bKash / Nagad, verified by an admin) to
+download a watermark-free, print-quality A4 PDF with **7 days** of unlimited
+re-downloads.
 
-Users can create, save and optimize CVs with free local writing/ATS tools,
-preview them live, pay ৳20 for a specific CV, and download the approved CV as
-an A4 PDF. Payment verification is manual, so no subscription, payment gateway,
-Google OAuth, or paid AI credentials are required.
+The "AI" features (summary writer, bullet enhancer, grammar fixer, skill
+suggestions, ATS analysis, cover letters, career coach) run on an in-house
+rule-based engine in `backend/src/ai/engine`. There are **no paid LLM API
+calls**, so running costs stay flat no matter how many users you have.
 
-## Technology
+## Features
 
-- Frontend: Next.js 15, TypeScript, Tailwind CSS
-- Backend: NestJS, Prisma, PostgreSQL
-- Authentication: JWT
-- Database browser: CloudBeaver
-- Runtime: Docker Compose
+| Area | What's included |
+| --- | --- |
+| Builder | 6 templates, 10 accent colours, 6 fonts, spacing/size controls, photo upload, section reordering, hide sections, undo/redo, auto-save, page-break guides, mobile edit/preview toggle |
+| Writing assistant | Summary variants, per-bullet rewrites, "improve all", grammar & style fixes, role-based skill suggestions, Bangla output |
+| ATS checker | Score, keyword match vs. job ad, 15+ checks with fixes |
+| Cover letters | 4 tones, EN/BN, saved & editable |
+| Payments | bKash/Nagad manual flow, duplicate TrxID protection, admin review with rejection notes, e-mail notifications, 7-day access window |
+| PDF | Server-side Chromium rendering, selectable text, Bangla fonts; preview carries a watermark until paid |
+| Accounts | Cookie sessions (httpOnly), e-mail verification, password reset, optional Google sign-in, "log out everywhere", account deletion |
+| Admin | Analytics (signups, revenue, usage), payment queue, user management, password-reset links, templates & content |
+| Marketing | Landing, templates, examples, pricing, ATS guide, blog, privacy, terms, sitemap, robots |
 
-## Quick Start
+## Tech stack
 
-Requirements: Docker, Docker Compose, and Make.
+- **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, lucide icons
+- **Backend:** NestJS 11, Prisma 5, PostgreSQL 16, Puppeteer-core + Chromium
+- **Runtime:** Docker Compose
 
-From the project root, run:
+The browser only talks to the Next.js server; `/api/*` is proxied to the
+backend, so the session cookie is first-party and no CORS setup is needed in
+production.
+
+## Quick start (Docker)
+
+Requirements: Docker with Compose, Make, OpenSSL.
+
+```bash
+make setup
+```
+
+Edit `.env` and set `POSTGRES_PASSWORD` and `ADMIN_PASSWORD` (12+ characters).
 
 ```bash
 make up
 ```
 
-This builds and starts PostgreSQL, the backend, the frontend, and CloudBeaver.
+Open http://localhost:3001 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+to reach the admin console at `/admin`.
 
-### Service URLs
-
-- Frontend: `http://localhost:3001`
-- Backend API: `http://localhost:4000/api`
-- Backend health: `http://localhost:4000/api/health`
-- CloudBeaver: `http://localhost:8978`
-- PostgreSQL: `localhost:5433`
-
-### Useful Commands
+Other commands:
 
 ```bash
-make up       # Build and start every service
-make down     # Stop services without deleting database data
-make restart  # Restart every service
-make status   # Show service status
-make logs     # Follow logs from all services
+make logs     # follow logs
+make smoke    # end-to-end API test (register → pay → approve → PDF)
+make db-ui    # CloudBeaver database UI on http://localhost:8978
+make down     # stop (data is kept in Docker volumes)
 ```
 
-`make down` does not remove Docker volumes. Do not add `-v` unless you
-intentionally want to delete PostgreSQL and CloudBeaver data.
+Database migrations run automatically when the backend starts. Databases
+created by the old `prisma db push` setup are baselined automatically.
 
-## Default Admin
+## Configuration
 
-- Login: `http://localhost:3001/auth/login`
-- Email: `admin@resumeai.local`
-- Password: `ResumeAI-Admin-2026`
-- Admin page: `http://localhost:3001/admin`
+All settings live in the root `.env` (see `.env.example`):
 
-Change `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` in
-`docker-compose.yml` before deploying publicly.
+| Variable | Purpose |
+| --- | --- |
+| `APP_URL` | Public URL of the site. Use `https://…` in production — cookies become `Secure` automatically |
+| `JWT_SECRET` | Session signing secret (32+ random chars) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account, created only if it doesn't exist |
+| `PAYMENT_NUMBER`, `CV_PRICE_BDT`, `CV_ACCESS_DAYS` | Payment details shown at checkout |
+| `ADMIN_NOTIFY_EMAIL` | Gets an e-mail for each new payment |
+| `SMTP_*`, `MAIL_FROM` | Outgoing e-mail. Without `SMTP_HOST`, e-mails are printed to the backend log |
+| `GOOGLE_CLIENT_ID/SECRET` | Enables "Continue with Google". Redirect URI: `${APP_URL}/api/auth/google/callback` |
+| `NEXT_PUBLIC_GA_ID` | Optional Google Analytics |
 
-An admin is redirected to the admin console after login. The console includes
-analytics, payment review, user roles, and template management.
-
-## Per-CV Payment Flow
-
-The configured merchant number is `01551806306`.
-
-1. The user registers or logs in.
-2. The user creates and saves a CV.
-3. From Dashboard, the user clicks `Pay ৳20` for that specific CV.
-4. The user sends exactly ৳20 through bKash or Nagad.
-5. The user submits the sender mobile number and Transaction ID.
-6. The payment appears as `PENDING APPROVAL` for that CV.
-7. The admin verifies the transaction manually and approves or rejects it.
-8. An approved payment enables watermark-free PDF downloads for that CV for
-   seven days.
-9. The user can download that approved CV multiple times during the seven-day
-   access period.
-
-Each payment is linked to one CV. A payment for one CV cannot authorize another
-CV. Duplicate transaction IDs are rejected.
-
-The website never asks for a bKash/Nagad PIN or OTP.
-
-## User Features
-
-- Registration, login, logout, and protected user pages
-- User dashboard with saved CV list
-- Step-by-step CV builder
-- Live A4 preview
-- Debounced auto-save for saved CVs
-- English and Bangla CV content
-- Free local summary generation, bullet enhancement, and skill suggestions
-- Free ATS scoring and job-specific resume optimization
-- Free cover letter generator and career assistant
-- Experience, education, skills, projects, certifications, and awards
-- Optional profile image stored with the CV data
-- Section ordering and basic design customization
-- Per-CV payment status and Transaction ID on Dashboard
-- Watermark on new, unpaid, pending, rejected, or expired CVs
-- No watermark on an active approved CV
-- A4 browser print-to-PDF with correct header and pagination
-
-## Admin Features
-
-- Admin-only route protection
-- Automatic payment request loading
-- CV title, user, sender number, amount, and Transaction ID visibility
-- Payment approval and rejection with rejection reason
-- User and role management
-- Template management
-- Revenue, CV, cover-letter, and local AI usage analytics
-
-## Important API Routes
-
-### Authentication
-
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-- `PATCH /api/auth/profile`
-- `POST /api/auth/forgot-password`
-- `POST /api/auth/reset-password`
-- `POST /api/auth/logout-all`
-
-### Resumes
-
-- `GET /api/resumes`
-- `POST /api/resumes`
-- `PUT /api/resumes/:id`
-- `DELETE /api/resumes/:id`
-- `POST /api/resumes/:id/export-authorize`
-
-### Manual Payments
-
-- `POST /api/payments/manual`
-- `GET /api/payments/manual/status`
-- `GET /api/admin/manual-payments`
-- `PATCH /api/admin/manual-payments/:id`
-- `POST /api/admin/users/:id/reset-token` (secure admin-assisted reset; no email provider required)
-
-### Free Local Career Tools
-
-- `POST /api/ai/generate-summary`
-- `POST /api/ai/enhance-bullet`
-- `POST /api/ai/recommend-skills`
-- `POST /api/ai/optimize-resume`
-- `POST /api/ai/ats-check`
-- `POST /api/ai/generate-cover-letter`
-- `POST /api/ai/chat-assistant`
-
-## Optional Smoke Test
-
-The smoke test is not required for normal startup or every frontend change. Run
-it after significant authentication, database, resume, or payment-flow changes:
+## Local development (without Docker)
 
 ```bash
-./scripts/smoke-test.sh
+docker compose up -d postgres
 ```
-
-It verifies registration, resume creation, unpaid and pending export blocking,
-per-CV payment submission, admin approval, repeated PDF authorization during
-active access, local ATS analysis, and core API health.
-
-## Local Development Without Docker
-
-### Backend
 
 ```bash
-cd backend
-cp .env.example .env
-npm install
-npx prisma generate
-npm run start:dev
+cd backend && cp .env.example .env && npm install && npx prisma migrate deploy && npm run start:dev
 ```
-
-### Frontend
 
 ```bash
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
+cd frontend && cp .env.example .env.local && npm install && npm run dev -- -p 3001
 ```
 
-Docker is the recommended workflow because it automatically synchronizes the
-Prisma schema and provides PostgreSQL with the expected configuration.
+PDF downloads need Chromium or Google Chrome installed locally (or set
+`CHROMIUM_PATH`). Backend unit tests: `cd backend && npm test`.
 
-## Project Structure
+## Payment workflow
 
-- `frontend/`: Next.js application
-- `backend/`: NestJS API and Prisma schema
-- `scripts/`: optional smoke tests
-- `docker-compose.yml`: service definitions
-- `Makefile`: project lifecycle commands
-- `AI_Resume_Builder_SaaS_complete_Product_Requirements_Document.pdf`: source PRD
+1. The user finishes a CV and clicks **Download PDF**.
+2. Checkout shows the bKash/Nagad number and amount; the user sends money and
+   submits the sender number and Transaction ID.
+3. The admin checks the TrxID in the merchant app and approves or rejects it
+   (with a reason) at `/admin` → Payments. The user is e-mailed either way.
+4. Once approved, the user can download that CV — including later edits — for
+   `CV_ACCESS_DAYS` days.
+
+## Deploying
+
+Put the stack behind a TLS-terminating reverse proxy (Caddy, Nginx, Traefik)
+that forwards to the frontend container on port 3000, set `APP_URL` to your
+`https://` domain, and run `make up`. Only the frontend needs to be public; the
+backend and database ports are bound to `127.0.0.1`.
