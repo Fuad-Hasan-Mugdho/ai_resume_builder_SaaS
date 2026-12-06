@@ -40,6 +40,7 @@ type Analytics = {
 };
 
 type PaymentStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+type PaymentSms = { id: string; provider: 'BKASH' | 'NAGAD' | null; sender: string | null; body: string; transactionId: string | null; amount: number | null; payerNumber: string | null; matchedPaymentId: string | null; createdAt: string };
 type Payment = {
   id: string;
   userId: string;
@@ -53,6 +54,7 @@ type Payment = {
   reviewedAt: string | null;
   accessExpiresAt: string | null;
   exportCount: number;
+  autoVerified?: boolean;
   createdAt: string;
   user: { id: string; name: string; email: string } | null;
   resume: { id: string; title: string } | null;
@@ -461,6 +463,8 @@ function PaymentsTab({ onPending }: { onPending: (value: number) => void }) {
         </Card>
       )}
 
+      <SmsLog refreshKey={payments} />
+
       <ConfirmDialog
         open={!!approving}
         onClose={() => setApproving(null)}
@@ -532,6 +536,47 @@ function ProviderBadge({ provider }: { provider: Payment['provider'] }) {
   );
 }
 
+/** Recent bKash/Nagad SMS forwarded from the payment phone, for checking unmatched payments. */
+function SmsLog({ refreshKey }: { refreshKey: unknown }) {
+  const [items, setItems] = useState<PaymentSms[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.get<PaymentSms[]>('/admin/manual-payments/sms').then((response) => { if (!cancelled) setItems(response.data); }).catch(() => { if (!cancelled) setItems([]); });
+    return () => { cancelled = true; };
+  }, [refreshKey]);
+  const unmatched = items?.filter((item) => item.transactionId && !item.matchedPaymentId).length ?? 0;
+  return (
+    <details className="group rounded-2xl border bg-card">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-sm font-semibold">
+        <span>Incoming payment SMS {unmatched > 0 && <Badge tone="warning" className="ml-2">{unmatched} not matched</Badge>}</span>
+        <span className="text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
+        <span className="hidden text-xs font-normal text-muted-foreground group-open:inline">Hide</span>
+      </summary>
+      <div className="border-t px-5 py-4">
+        <p className="mb-3 text-xs text-muted-foreground">When a bKash/Nagad SMS matches a submitted TrxID and the amount is enough, the payment is approved automatically. Unmatched SMS usually mean the customer typed the TrxID wrong — find it here and approve by hand.</p>
+        {!items ? <Skeleton className="h-16" /> : items.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">No SMS received yet. Set up the SMS forwarder on the payment phone (see README).</p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {items.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                {item.provider ? <ProviderBadge provider={item.provider} /> : <Badge>{item.sender || 'Unknown'}</Badge>}
+                {item.transactionId ? <code className="rounded-md bg-muted px-2 py-0.5 font-mono text-[13px] font-semibold">{item.transactionId}</code> : <span className="max-w-md truncate text-muted-foreground" title={item.body}>{item.body}</span>}
+                {item.amount != null && <span className="font-semibold tabular-nums">{taka(item.amount)}</span>}
+                {item.payerNumber && <span className="font-mono text-muted-foreground">{item.payerNumber}</span>}
+                <span className="ml-auto flex items-center gap-2">
+                  {item.transactionId && (item.matchedPaymentId ? <Badge tone="success" dot>Matched</Badge> : <Badge tone="warning" dot>Not matched</Badge>)}
+                  <span className="text-xs text-muted-foreground" title={formatDate(item.createdAt, true)}>{timeAgo(item.createdAt)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+}
+
 function StatusBadge({ status }: { status: PaymentStatus }) {
   if (status === 'APPROVED') return <Badge tone="success" dot>Approved</Badge>;
   if (status === 'REJECTED') return <Badge tone="danger" dot>Rejected</Badge>;
@@ -575,6 +620,7 @@ function PaymentRow({ payment, busy, onApprove, onReject }: { payment: Payment; 
         ) : (
           <>
             <StatusBadge status={payment.status} />
+            {payment.autoVerified && <Badge tone="primary">Auto-verified by SMS</Badge>}
             {payment.status === 'APPROVED' && payment.accessExpiresAt && (
               <span className={cn('text-xs', expired ? 'text-muted-foreground line-through' : 'text-muted-foreground')}>
                 {expired ? 'Expired' : 'Access until'} {formatDate(payment.accessExpiresAt)}

@@ -43,7 +43,7 @@ export default function CheckoutPage() {
   // While a payment is pending, poll so the page flips to "unlocked" by itself.
   useEffect(() => {
     if (resume?.access.status !== 'PENDING') return;
-    const timer = setInterval(() => void load(), 20000);
+    const timer = setInterval(() => void load(), 5000);
     return () => clearInterval(timer);
   }, [resume?.access.status, load]);
 
@@ -52,8 +52,9 @@ export default function CheckoutPage() {
     setError('');
     setSubmitting(true);
     try {
-      await api.post('/payments/manual', { resumeId, provider, senderNumber: sender, transactionId: trx });
-      toast.success('Payment submitted! We’ll verify it shortly.');
+      const { data } = await api.post<{ status: string }>('/payments/manual', { resumeId, provider, senderNumber: sender, transactionId: trx });
+      if (data.status === 'APPROVED') toast.success('Payment verified — your CV is unlocked!');
+      else toast.success('Payment submitted! We’ll verify it shortly.');
       await load();
     } catch (requestError) {
       setError(errorMessage(requestError));
@@ -90,7 +91,7 @@ export default function CheckoutPage() {
               <div className="flex flex-col items-center text-center">
                 <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-warning/10 text-warning"><Clock className="h-8 w-8" /><span className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-ping rounded-full bg-warning/60" /></div>
                 <h1 className="mt-5 text-2xl font-bold">We’re verifying your payment</h1>
-                <p className="mt-2 max-w-md text-muted-foreground">Transaction ID <b className="font-mono text-foreground">{resume.access.transactionId}</b> has been received. Verification usually takes less than an hour (9am–11pm). This page updates automatically and we’ll email you too.</p>
+                <p className="mt-2 max-w-md text-muted-foreground">Transaction ID <b className="font-mono text-foreground">{resume.access.transactionId}</b> has been received. {config.autoVerify ? 'Most payments are verified automatically within a minute. If yours takes longer, our team will check it by hand.' : 'Verification usually takes less than an hour (9am–11pm).'} This page updates automatically and we’ll email you too.</p>
               </div>
               <ol className="mx-auto mt-8 grid max-w-sm gap-4">
                 {[['Payment submitted', true], ['Verification by our team', false], ['Download unlocked', false]].map(([label, done], index) => (
@@ -142,7 +143,7 @@ export default function CheckoutPage() {
                 <div>
                   <p className="mb-3 text-sm font-semibold">3. Enter payment details</p>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Your mobile number" hint="The number you sent money from"><div className="relative"><Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input required inputMode="tel" value={sender} onChange={(event) => setSender(event.target.value)} placeholder="01XXXXXXXXX" className="pl-9" maxLength={14} /></div></Field>
+                    <Field label="Your bKash/Nagad number" hint="The exact number you sent money from — it must match for instant verification"><div className="relative"><Smartphone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input required inputMode="tel" value={sender} onChange={(event) => setSender(event.target.value)} placeholder="01XXXXXXXXX" className="pl-9" maxLength={14} /></div></Field>
                     <Field label="Transaction ID (TrxID)" hint="Found in the confirmation SMS"><Input required value={trx} onChange={(event) => setTrx(event.target.value.toUpperCase().replace(/\s/g, ''))} placeholder="e.g. BGT7K2LM9Q" className="font-mono uppercase tracking-wide" maxLength={30} /></Field>
                   </div>
                 </div>

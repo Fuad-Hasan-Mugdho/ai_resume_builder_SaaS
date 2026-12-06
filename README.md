@@ -103,10 +103,51 @@ PDF downloads need Chromium or Google Chrome installed locally (or set
 1. The user finishes a CV and clicks **Download PDF**.
 2. Checkout shows the bKash/Nagad number and amount; the user sends money and
    submits the sender number and Transaction ID.
-3. The admin checks the TrxID in the merchant app and approves or rejects it
-   (with a reason) at `/admin` → Payments. The user is e-mailed either way.
+3. The payment is verified:
+   - **Automatically** when SMS verification is set up (below): the bKash/Nagad
+     "money received" SMS is matched to the submitted TrxID and amount, and the
+     CV unlocks within seconds.
+   - **By hand** otherwise, or when nothing matches (e.g. a mistyped TrxID): the
+     admin checks the TrxID and approves or rejects it (with a reason) at
+     `/admin` → Payments. The user is notified in-app and by e-mail either way.
 4. Once approved, the user can download that CV — including later edits — for
    `CV_ACCESS_DAYS` days.
+
+### Automatic verification by SMS
+
+1. Set `SMS_WEBHOOK_SECRET` in `.env` to a long random value
+   (`openssl rand -hex 24`) and restart.
+2. On the Android phone that holds the bKash/Nagad SIM, install an SMS
+   forwarder app that can POST to a webhook and keep the phone charged and online.
+3. Forward SMS from the senders `bKash` and `NAGAD` to
+   `https://YOUR_DOMAIN/api/payments/sms-webhook?key=YOUR_SECRET`
+   (or send the secret in an `x-webhook-secret` header). The body may be JSON
+   with `from` and `text`/`message`, or form fields with the same names.
+   The sender must be included: SMS from anyone except `SMS_ALLOWED_SENDERS`
+   are ignored, so a fake SMS from a normal number cannot unlock a CV.
+4. Test it by sending yourself ৳20 and submitting the TrxID at checkout. Every
+   SMS received is listed at `/admin` → Payments → *Incoming payment SMS*.
+
+A payment is approved only when the TrxID, the provider (bKash/Nagad) and the
+sender number all match and the SMS amount is at least the CV price. Anything
+else (৳1 sent, a different number, a mistyped TrxID) stays pending for the admin.
+The payer's Ref text is ignored.
+
+### Alerts for payments that are waiting
+
+If a payment is still pending after `PENDING_ALERT_MINUTES` (default 10) — for
+example the SMS phone is off, or the customer typed a wrong TrxID or number —
+the admins are alerted once per payment:
+
+- a notification in the admin bell (always),
+- an e-mail to `ADMIN_NOTIFY_EMAIL` (when SMTP is set up),
+- a Telegram message (optional, free, arrives instantly on your phone):
+  1. In Telegram, talk to **@BotFather**, send `/newbot` and copy the token
+     into `TELEGRAM_BOT_TOKEN`.
+  2. Send any message to your new bot, then open
+     `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy
+     `message.chat.id` into `TELEGRAM_CHAT_ID`.
+  3. Restart the stack.
 
 ## Deploying
 

@@ -27,6 +27,7 @@ export class AppController {
       accessDays: appConfig.accessDays,
       paymentNumber: appConfig.paymentNumber,
       paymentNumbers: { BKASH: appConfig.bkashNumber, NAGAD: appConfig.nagadNumber },
+      autoVerify: Boolean(appConfig.smsWebhookSecret),
       googleEnabled: appConfig.googleEnabled,
       emailEnabled: this.mail.enabled,
     };

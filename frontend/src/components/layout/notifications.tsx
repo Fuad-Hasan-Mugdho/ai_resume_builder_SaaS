@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Bell, CheckCheck, CircleAlert, CircleCheck, Info } from 'lucide-react';
+import { Bell, CheckCheck, CircleAlert, CircleCheck, Clock, Info } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, timeAgo } from '@/lib/utils';
 
@@ -60,12 +60,12 @@ export function useNotifications(enabled: boolean) {
       const seen = toastedIds();
       const fresh = data.items.filter((item) => !item.readAt && !seen.includes(item.id)).slice(0, 3);
       fresh.forEach((item) => {
-        const show = item.type === 'PAYMENT_REJECTED' ? toast.error : item.type === 'PAYMENT_APPROVED' ? toast.success : toast.info;
+        const show = item.type === 'PAYMENT_REJECTED' ? toast.error : item.type === 'PAYMENT_APPROVED' ? toast.success : item.type === 'ADMIN_PAYMENTS_WAITING' ? toast.warning : toast.info;
         show(item.title, {
           id: item.id,
           description: item.message,
           duration: 10_000,
-          action: item.link ? { label: item.type === 'PAYMENT_APPROVED' ? 'Download' : 'Open', onClick: () => open(item) } : undefined,
+          action: item.link ? { label: item.type === 'PAYMENT_APPROVED' ? 'Download' : item.type === 'ADMIN_PAYMENTS_WAITING' ? 'Review' : 'Open', onClick: () => open(item) } : undefined,
         });
       });
       if (fresh.length) localStorage.setItem(TOASTED_KEY, JSON.stringify([...fresh.map((item) => item.id), ...seen].slice(0, 100)));
@@ -131,8 +131,8 @@ export function NotificationBell({ notifications, align = 'end' }: { notificatio
           ) : (
             <ul className="max-h-[22rem] divide-y overflow-y-auto">
               {items.map((item) => {
-                const Icon = item.type === 'PAYMENT_APPROVED' ? CircleCheck : item.type === 'PAYMENT_REJECTED' ? CircleAlert : Info;
-                const tone = item.type === 'PAYMENT_APPROVED' ? 'text-success bg-success/10' : item.type === 'PAYMENT_REJECTED' ? 'text-danger bg-danger/10' : 'text-primary bg-primary-soft';
+                const Icon = item.type === 'PAYMENT_APPROVED' ? CircleCheck : item.type === 'PAYMENT_REJECTED' ? CircleAlert : item.type === 'ADMIN_PAYMENTS_WAITING' ? Clock : Info;
+                const tone = item.type === 'PAYMENT_APPROVED' ? 'text-success bg-success/10' : item.type === 'PAYMENT_REJECTED' ? 'text-danger bg-danger/10' : item.type === 'ADMIN_PAYMENTS_WAITING' ? 'text-warning bg-warning/10' : 'text-primary bg-primary-soft';
                 return (
                   <li key={item.id}>
                     <button type="button" onClick={() => { setOpen(false); open(item); }} className={cn('flex w-full gap-3 px-4 py-3 text-left transition hover:bg-muted/60', !item.readAt && 'bg-primary-soft/40')}>

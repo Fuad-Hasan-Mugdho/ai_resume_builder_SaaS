@@ -30,6 +30,19 @@ export const appConfig = {
   get nagadNumber() {
     return process.env.NAGAD_NUMBER || this.paymentNumber;
   },
+  /** Shared secret the SMS forwarder must send; auto-verification is off when empty. */
+  get smsWebhookSecret() {
+    return process.env.SMS_WEBHOOK_SECRET || '';
+  },
+  /** SMS sender IDs trusted as bKash/Nagad (comma-separated, case-insensitive). */
+  get smsAllowedSenders() {
+    return (process.env.SMS_ALLOWED_SENDERS || 'bKash,NAGAD').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+  },
+  /** Alert admins when a payment stays pending this long (minutes; 0 turns alerts off). */
+  get pendingAlertMinutes() {
+    const value = Number(process.env.PENDING_ALERT_MINUTES ?? 10);
+    return Number.isFinite(value) && value >= 0 ? value : 10;
+  },
   get price() {
     return Number(process.env.CV_PRICE_BDT || 20);
   },

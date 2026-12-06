@@ -16,7 +16,7 @@ export type User = {
   createdAt: string;
 };
 
-export type PublicConfig = { price: number; accessDays: number; paymentNumber: string; paymentNumbers?: Partial<Record<'BKASH' | 'NAGAD', string>>; googleEnabled: boolean; emailEnabled: boolean };
+export type PublicConfig = { price: number; accessDays: number; paymentNumber: string; paymentNumbers?: Partial<Record<'BKASH' | 'NAGAD', string>>; googleEnabled: boolean; emailEnabled: boolean; autoVerify?: boolean };
 
 type AuthState = {
   user: User | null;

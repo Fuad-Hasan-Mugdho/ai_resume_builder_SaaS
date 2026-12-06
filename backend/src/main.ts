@@ -3,7 +3,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser = require('cookie-parser');
-import { json, NextFunction, Request, Response, urlencoded } from 'express';
+import { json, NextFunction, Request, Response, text, urlencoded } from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { appConfig } from './config/app-config';
@@ -18,6 +18,7 @@ async function bootstrap() {
   app.use(cookieParser());
   app.use(json({ limit: '2mb' }));
   app.use(urlencoded({ extended: true, limit: '2mb' }));
+  app.use(text({ type: 'text/plain', limit: '16kb' }));
   app.enableCors({ origin: appConfig.corsOrigins, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] });
 
   const httpLogger = new Logger('HTTP');
