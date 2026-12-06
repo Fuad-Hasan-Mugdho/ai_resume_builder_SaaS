@@ -28,13 +28,25 @@ export function ResumePreview({ data, watermark, zoom = 1, showPageBreaks = true
     return () => observer.disconnect();
   }, []);
 
+  // The sheet always fills at least one A4 page (min-height), so measure the
+  // natural content height with min-height switched off — like the PDF does.
   useIsoLayoutEffect(() => {
     const element = inner.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setHeight(entry.contentRect.height));
+    const doc = element?.querySelector<HTMLElement>('.resume-doc');
+    if (!element || !doc) return;
+    const measure = () => {
+      doc.classList.add('rs-measure');
+      const natural = doc.offsetHeight;
+      doc.classList.remove('rs-measure');
+      setHeight(natural);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+    let cancelled = false;
+    void document.fonts?.ready.then(() => { if (!cancelled) measure(); });
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [data]);
 
   const scale = fitScale * zoom;
   const margin = data.design.margin * MM;
