@@ -74,7 +74,8 @@ All settings live in the root `.env` (see `.env.example`):
 | `APP_URL` | Public URL of the site. Use `https://…` in production — cookies become `Secure` automatically |
 | `JWT_SECRET` | Session signing secret (32+ random chars) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account, created only if it doesn't exist |
-| `PAYMENT_NUMBER`, `CV_PRICE_BDT`, `CV_ACCESS_DAYS` | Payment details shown at checkout |
+| `BKASH_NUMBER`, `NAGAD_NUMBER` | Personal numbers shown at checkout (fall back to `PAYMENT_NUMBER`) |
+| `PAYMENT_NUMBER`, `CV_PRICE_BDT`, `CV_ACCESS_DAYS` | Default payment number, price and access period |
 | `ADMIN_NOTIFY_EMAIL` | Gets an e-mail for each new payment |
 | `SMTP_*`, `MAIL_FROM` | Outgoing e-mail. Without `SMTP_HOST`, e-mails are printed to the backend log |
 | `GOOGLE_CLIENT_ID/SECRET` | Enables "Continue with Google". Redirect URI: `${APP_URL}/api/auth/google/callback` |

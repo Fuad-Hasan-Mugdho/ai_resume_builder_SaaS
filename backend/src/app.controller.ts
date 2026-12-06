@@ -26,6 +26,7 @@ export class AppController {
       price: appConfig.price,
       accessDays: appConfig.accessDays,
       paymentNumber: appConfig.paymentNumber,
+      paymentNumbers: { BKASH: appConfig.bkashNumber, NAGAD: appConfig.nagadNumber },
       googleEnabled: appConfig.googleEnabled,
       emailEnabled: this.mail.enabled,
     };

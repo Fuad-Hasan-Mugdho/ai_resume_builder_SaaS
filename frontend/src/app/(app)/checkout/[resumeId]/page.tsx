@@ -67,6 +67,7 @@ export default function CheckoutPage() {
 
   const status = resume.access.status;
   const info = PROVIDERS[provider];
+  const payTo = config.paymentNumbers?.[provider] || config.paymentNumber;
   const copy = (value: string) => navigator.clipboard.writeText(value).then(() => toast.success('Copied'));
 
   return (
@@ -113,7 +114,7 @@ export default function CheckoutPage() {
                   <p className="mb-3 text-sm font-semibold">1. Choose payment method</p>
                   <div className="grid grid-cols-2 gap-3">
                     {(Object.keys(PROVIDERS) as Provider[]).map((key) => (
-                      <button type="button" key={key} onClick={() => setProvider(key)} className={cn('flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition', provider === key ? 'shadow-soft' : 'border-border hover:bg-muted/60')} style={provider === key ? { borderColor: PROVIDERS[key].color, background: PROVIDERS[key].soft } : undefined}>
+                      <button type="button" key={key} aria-pressed={provider === key} onClick={() => setProvider(key)} className={cn('flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition', provider === key ? 'shadow-soft' : 'border-border hover:bg-muted/60')} style={provider === key ? { borderColor: PROVIDERS[key].color, background: PROVIDERS[key].soft } : undefined}>
                         <span className="grid h-10 w-10 place-items-center rounded-xl text-sm font-black text-white" style={{ background: PROVIDERS[key].color }}>{PROVIDERS[key].name.charAt(0)}</span>
                         <span><span className="block font-bold">{PROVIDERS[key].name}</span><span className="text-xs text-muted-foreground">Send Money</span></span>
                       </button>
@@ -127,7 +128,7 @@ export default function CheckoutPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="rounded-xl bg-card p-3.5 shadow-soft">
                         <p className="text-xs text-muted-foreground">{info.name} personal number</p>
-                        <div className="mt-1 flex items-center justify-between gap-2"><span className="font-mono text-lg font-bold tracking-wide">{config.paymentNumber || '—'}</span><button type="button" onClick={() => copy(config.paymentNumber)} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted" aria-label="Copy number"><Copy className="h-4 w-4" /></button></div>
+                        <div className="mt-1 flex items-center justify-between gap-2"><span className="font-mono text-lg font-bold tracking-wide">{payTo || '—'}</span><button type="button" onClick={() => copy(payTo)} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-muted" aria-label="Copy number"><Copy className="h-4 w-4" /></button></div>
                       </div>
                       <div className="rounded-xl bg-card p-3.5 shadow-soft">
                         <p className="text-xs text-muted-foreground">Amount</p>

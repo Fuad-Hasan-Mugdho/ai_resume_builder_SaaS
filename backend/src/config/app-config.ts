@@ -24,6 +24,12 @@ export const appConfig = {
   get paymentNumber() {
     return process.env.PAYMENT_NUMBER || '01551806306';
   },
+  get bkashNumber() {
+    return process.env.BKASH_NUMBER || this.paymentNumber;
+  },
+  get nagadNumber() {
+    return process.env.NAGAD_NUMBER || this.paymentNumber;
+  },
   get price() {
     return Number(process.env.CV_PRICE_BDT || 20);
   },
