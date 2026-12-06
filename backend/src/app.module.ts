@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { CoverLettersModule } from './cover-letters/cover-letters.controller';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { MailModule } from './mail/mail.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PdfModule } from './pdf/pdf.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -21,6 +22,7 @@ import { TemplatesModule } from './templates/templates.module';
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
     MailModule,
+    NotificationsModule,
     PdfModule,
     AuthModule,
     ResumesModule,

@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { appConfig } from '../config/app-config';
 import { MailService } from '../mail/mail.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ManualPaymentDto, ReviewManualPaymentDto } from './dto.payment.dto';
 
 @Injectable()
 export class PaymentsService {
-  constructor(private prisma: PrismaService, private mail: MailService) {}
+  constructor(private prisma: PrismaService, private mail: MailService, private notifications: NotificationsService) {}
 
   async submitManualPayment(userId: string, dto: ManualPaymentDto) {
     const resume = await this.prisma.resume.findFirst({ where: { id: dto.resumeId, userId } });
@@ -66,6 +67,19 @@ export class PaymentsService {
     });
 
     const title = payment.resume?.title || 'your CV';
+    await this.notifications.create(payment.userId, dto.status === 'APPROVED'
+      ? {
+          type: 'PAYMENT_APPROVED',
+          title: 'Payment approved — your CV is unlocked',
+          message: `"${title}" is ready to download until ${accessExpiresAt.toDateString()}.`,
+          link: `/resume-builder/${payment.resumeId}`,
+        }
+      : {
+          type: 'PAYMENT_REJECTED',
+          title: 'Payment could not be verified',
+          message: `TrxID ${payment.transactionId} for "${title}": ${dto.rejectionNote?.trim()}. Please check and submit again.`,
+          link: `/checkout/${payment.resumeId}`,
+        });
     if (dto.status === 'APPROVED') {
       void this.mail.send(payment.user.email, 'Your CV is unlocked 🎉', 'Payment verified — your CV is ready', [
         `Hi ${payment.user.name.split(' ')[0]}, we verified your payment (TrxID ${payment.transactionId}).`,

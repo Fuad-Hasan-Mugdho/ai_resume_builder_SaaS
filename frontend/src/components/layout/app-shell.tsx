@@ -11,6 +11,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth, useRequireUser } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { Logo } from './logo';
+import { NotificationBell, useNotifications } from './notifications';
 import { ThemeToggle } from './theme-toggle';
 
 const NAV = [
@@ -26,13 +27,14 @@ export function AppShell({ children, admin = false }: { children: ReactNode; adm
   const { logout } = useAuth();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const notifications = useNotifications(Boolean(user));
   useEffect(() => setOpen(false), [pathname]);
 
   const nav = user?.role === 'ADMIN' ? [{ href: '/admin', label: 'Admin console', icon: ShieldCheck }, ...NAV] : NAV;
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5"><Logo href="/dashboard" /></div>
+      <div className="flex h-16 items-center justify-between gap-2 px-5"><Logo href="/dashboard" />{user && <div className="hidden lg:block"><NotificationBell notifications={notifications} align="start" /></div>}</div>
       <nav className="grid gap-0.5 px-3 py-2">
         {nav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -69,7 +71,10 @@ export function AppShell({ children, admin = false }: { children: ReactNode; adm
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r bg-card/60 backdrop-blur lg:block">{sidebar}</aside>
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/85 px-4 backdrop-blur-xl lg:hidden">
         <Logo href="/dashboard" />
+        <div className="flex items-center gap-1">
+        {user && <NotificationBell notifications={notifications} />}
         <button onClick={() => setOpen(true)} className="grid h-9 w-9 place-items-center rounded-xl hover:bg-muted" aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
+        </div>
       </div>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
